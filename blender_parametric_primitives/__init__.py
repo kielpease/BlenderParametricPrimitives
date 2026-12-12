@@ -3,7 +3,7 @@
 bl_info = {
     'name': 'Parametric Primitives',
     'description': 'Draw primitives and edit their dimensions and bevel in Modifiers',
-    'version': (0, 1, 5),
+    'version': (0, 1, 18),
     'blender': (5, 2, 4),
     'category': 'Add Mesh',
 }
