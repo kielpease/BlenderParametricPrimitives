@@ -5,12 +5,15 @@ from math import pi, tau
 import bpy
 from bpy.app.handlers import persistent
 
-from .preferences import center_origin, should_open_modifiers
+from .preferences import (center_origin, default_color, default_curve_weight,
+                          should_open_modifiers, show_object_colors)
 
 
 
 # Keep the generated node tree contract independent of its editable display name.
 _GROUP_MARKER = "blender_toolbar_parametric_primitive"
+_OBJECT_MARKER = "blender_parametric_primitive_shape"
+_CURVE_WEIGHT = "parametric_curve_weight"
 _modifier_tabs = {}
 # Label, generator node, and editable inputs (name, initial value, minimum, maximum).
 PRIMITIVES = {
@@ -767,6 +770,13 @@ def create_primitive(context, shape, location, values=None, *, drawn=False):
     else:
         data = bpy.data.meshes.new(label)
     obj = _link_selected(context, label, data, location)
+    obj.color = default_color(context, curve=shape in _CURVE_SHAPES)
+    obj[_OBJECT_MARKER] = shape
+    if shape in _CURVE_SHAPES:
+        obj[_CURVE_WEIGHT] = default_curve_weight(context)
+        obj.id_properties_ui(_CURVE_WEIGHT).update(
+            min=1, max=3, default=2, description='Viewport-only curve stroke weight in pixels')
+    show_object_colors(context)
     modifier = obj.modifiers.new(f'Parametric {label}', 'NODES')
     modifier.node_group = group
     centered = center_origin(context)
@@ -999,6 +1009,11 @@ def draw_primitive_controls(self, context):
                         and item.name in _ROLL_NAMES):
                     prop = getattr(modifier.properties.inputs, item.identifier)
                     self.layout.prop(prop, 'value', text=f'{item.name} (Quick Adjust)', slider=True)
+        self.layout.separator()
+        self.layout.label(text='Viewport Display')
+        self.layout.prop(context.object, 'color', text='Object Color')
+        if context.object.type == 'CURVE' and context.object.get(_OBJECT_MARKER) in _CURVE_SHAPES:
+            self.layout.prop(context.object, f'["{_CURVE_WEIGHT}"]', text='Curve Weight', slider=True)
         row = self.layout.row()
         row.operator_context = 'INVOKE_DEFAULT'
         row.operator(PARAMETRICPRIMITIVES_OT_convert_mesh.bl_idname, icon='OUTLINER_OB_MESH')

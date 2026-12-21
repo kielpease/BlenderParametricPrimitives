@@ -4,7 +4,7 @@ from contextlib import ExitStack
 
 import bpy
 
-from . import placement, preferences, primitives
+from . import curve_display, placement, preferences, primitives
 
 
 _MENU_ITEMS = (
@@ -89,6 +89,9 @@ def register():
                     VIEW3D_MT_parametric_curves):
             bpy.utils.register_class(cls)
             resources.callback(bpy.utils.unregister_class, cls)
+        preferences.migrate_default_colors(bpy.context)
+        curve_display.register()
+        resources.callback(curve_display.unregister)
         bpy.types.VIEW3D_MT_add.append(draw_add_menu)
         resources.callback(bpy.types.VIEW3D_MT_add.remove, draw_add_menu)
         bpy.types.VIEW3D_MT_mesh_add.append(draw_mesh_menu)
