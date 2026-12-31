@@ -1,11 +1,11 @@
-# Parametric Primitives 0.1.23
+# Parametric Primitives 0.1.26
 
-Install [blender_parametric_primitives-0.1.23.zip](blender_parametric_primitives-0.1.23.zip) through Blender Preferences > Add-ons > Install from Disk.
-Enable the add-on and restart Blender.
+Install [Parametric Primitives 0.1.26](blender_parametric_primitives-0.1.26.zip) through Blender Preferences > Add-ons > Install from Disk.
 
-This release adds neutral light-gray mesh defaults, the configurable curve color
-`#01EF8CFF`, Object Color controls, and adjustable 1–3 px viewport strokes for
-parametric curves. Curve weight does not change rendered geometry. Existing
-primitives retain their editable Geometry Nodes settings.
+- Convert parametric curves to editable Bezier splines with handles using **Convert to Editable Spline** in Modifiers. Conversion bakes the outline and keeps the object transform.
+- New curves default to 1 px. **Use Custom Color** applies only to that curve's viewport stroke and starts off.
+- Add and Draw preserve the Solid viewport color settings.
 
-[Usage and release notes](../README.md) · [SHA256 checksum](SHA256SUMS)
+The owner accepted the exact test ZIP. Background checks in Blender 5.2.5 LTS covered all three curve shapes and Edit Mode entry. The declared minimum is Blender 5.2.4.
+
+[Usage](../README.md) ? [SHA-256 checksums](SHA256SUMS) ? [0.1.23 rollback ZIP](blender_parametric_primitives-0.1.23.zip)

@@ -5,6 +5,7 @@ import bpy
 DEFAULT_OBJECT_COLOR = (0.78, 0.78, 0.78, 1.0)
 # Linear RGB equivalent of sRGB #01EF8CFF.
 DEFAULT_CURVE_COLOR = (0.0003035, 0.863157, 0.262251, 1.0)
+DEFAULT_CURVE_WEIGHT = 1
 _PREVIOUS_OBJECT_COLOR = (0.42, 0.68, 0.96, 1.0)
 _PREVIOUS_CURVE_COLOR = (0.48, 0.86, 0.62, 1.0)
 
@@ -44,13 +45,7 @@ class PARAMETRICPRIMITIVES_Preferences(bpy.types.AddonPreferences):
     default_curve_weight: bpy.props.IntProperty(
         name='Default Curve Weight',
         description='Viewport-only stroke width for newly created parametric curves',
-        default=2, min=1, max=3,
-    )
-
-    use_object_colors_in_solid_viewport: bpy.props.BoolProperty(
-        name='Show Object Colors in Solid Viewport',
-        description='Set Solid shading and wireframe overlays to use Object colors',
-        default=True,
+        default=DEFAULT_CURVE_WEIGHT, min=1, max=3,
     )
 
     def draw(self, context):
@@ -59,7 +54,6 @@ class PARAMETRICPRIMITIVES_Preferences(bpy.types.AddonPreferences):
         self.layout.prop(self, 'default_object_color')
         self.layout.prop(self, 'default_curve_color')
         self.layout.prop(self, 'default_curve_weight')
-        self.layout.prop(self, 'use_object_colors_in_solid_viewport')
 
 
 def should_open_modifiers(context):
@@ -95,21 +89,4 @@ def default_color(context, *, curve=False):
 
 def default_curve_weight(context):
     addon = context.preferences.addons.get(__package__)
-    return addon.preferences.default_curve_weight if addon is not None else 2
-
-
-def show_object_colors(context):
-    """Make the current Solid viewport display per-object viewport colors."""
-    addon = context.preferences.addons.get(__package__)
-    if addon is not None and not addon.preferences.use_object_colors_in_solid_viewport:
-        return
-    area = context.area
-    if area is None or area.type != 'VIEW_3D':
-        area = next((item for item in context.screen.areas if item.type == 'VIEW_3D'), None)
-    if area is None:
-        return
-    space = area.spaces.active
-    if space.shading.type == 'SOLID':
-        space.shading.color_type = 'OBJECT'
-        space.shading.wireframe_color_type = 'OBJECT'
-        area.tag_redraw()
+    return addon.preferences.default_curve_weight if addon is not None else DEFAULT_CURVE_WEIGHT

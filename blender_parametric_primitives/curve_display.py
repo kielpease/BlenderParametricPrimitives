@@ -4,10 +4,18 @@ import bpy
 import gpu
 from gpu_extras.batch import batch_for_shader
 
+from .preferences import DEFAULT_CURVE_WEIGHT
 from .primitives import _CURVE_SHAPES, _CURVE_WEIGHT, _OBJECT_MARKER
 
 _handle = None
 _shader = None
+
+
+def refresh_curve_strokes(_obj, context):
+    for window in context.window_manager.windows:
+        for area in window.screen.areas:
+            if area.type == 'VIEW_3D':
+                area.tag_redraw()
 
 
 def _draw_curve_strokes():
@@ -44,10 +52,12 @@ def _draw_curve_strokes():
                 for edge in mesh.edges:
                     positions.append(evaluated.matrix_world @ mesh.vertices[edge.vertices[0]].co)
                     positions.append(evaluated.matrix_world @ mesh.vertices[edge.vertices[1]].co)
+                weight = int(obj.get(_CURVE_WEIGHT, DEFAULT_CURVE_WEIGHT))
+                color = obj.parametric_curve_custom_color if obj.parametric_curve_use_custom_color else obj.color
                 batch = batch_for_shader(_shader, 'LINES', {'pos': positions})
                 _shader.uniform_float('viewportSize', size)
-                _shader.uniform_float('lineWidth', min(3, max(1, int(obj.get(_CURVE_WEIGHT, 2)))))
-                _shader.uniform_float('color', tuple(obj.color))
+                _shader.uniform_float('lineWidth', min(3, max(1, weight)))
+                _shader.uniform_float('color', tuple(color))
                 batch.draw(_shader)
             except (AttributeError, ReferenceError, RuntimeError, TypeError, ValueError):
                 continue

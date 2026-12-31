@@ -5,8 +5,8 @@ from math import pi, tau
 import bpy
 from bpy.app.handlers import persistent
 
-from .preferences import (center_origin, default_color, default_curve_weight,
-                          should_open_modifiers, show_object_colors)
+from .preferences import (DEFAULT_CURVE_WEIGHT, center_origin, default_color, default_curve_weight,
+                          should_open_modifiers)
 
 
 
@@ -775,8 +775,7 @@ def create_primitive(context, shape, location, values=None, *, drawn=False):
     if shape in _CURVE_SHAPES:
         obj[_CURVE_WEIGHT] = default_curve_weight(context)
         obj.id_properties_ui(_CURVE_WEIGHT).update(
-            min=1, max=3, default=2, description='Viewport-only curve stroke weight in pixels')
-    show_object_colors(context)
+            min=1, max=3, default=DEFAULT_CURVE_WEIGHT, description='Viewport-only curve stroke weight in pixels')
     modifier = obj.modifiers.new(f'Parametric {label}', 'NODES')
     modifier.node_group = group
     centered = center_origin(context)
@@ -998,6 +997,81 @@ class PARAMETRICPRIMITIVES_OT_convert_mesh(bpy.types.Operator):
             return {'CANCELLED'}
 
 
+def _evaluated_spline_paths(context, obj):
+    evaluated = obj.evaluated_get(context.evaluated_depsgraph_get())
+    geometry = evaluated.evaluated_geometry()
+    curves = geometry.curves
+    if curves is None or not curves.curves or geometry.mesh is not None:
+        raise ValueError('The evaluated object must contain curve paths without mesh geometry')
+
+    # The primitive generators emit poly splines (Blender Curves type 1).
+    types = curves.attributes.get('curve_type')
+    if types is None or any(item.value != 1 for item in types.data):
+        raise ValueError('The evaluated curve must contain only poly splines')
+    cyclic = curves.attributes.get('cyclic')
+    positions = curves.attributes['position'].data
+    paths = []
+    for curve in curves.curves:
+        start = curve.first_point_index
+        points = [positions[index].vector.copy() for index in range(start, start + curve.points_length)]
+        if len(points) < 2:
+            raise ValueError('Each curve path must contain at least two points')
+        paths.append((points, cyclic is not None and cyclic.data[curve.index].value))
+    return paths
+
+
+def _add_bezier_path(data, points, cyclic):
+    spline = data.splines.new('BEZIER')
+    spline.bezier_points.add(len(points) - 1)
+    spline.use_cyclic_u = cyclic
+    for index, point in enumerate(spline.bezier_points):
+        co = points[index]
+        previous = points[index - 1] if cyclic or index > 0 else 2 * co - points[1]
+        following = points[(index + 1) % len(points)] if cyclic or index + 1 < len(points) else 2 * co - points[index - 1]
+        point.co = co
+        point.handle_left_type = point.handle_right_type = 'FREE'
+        # Collinear handles preserve every segment while making both handles editable.
+        point.handle_left = co.lerp(previous, 1.0 / 3.0)
+        point.handle_right = co.lerp(following, 1.0 / 3.0)
+
+
+class PARAMETRICPRIMITIVES_OT_convert_spline(bpy.types.Operator):
+    bl_idname = 'blender_parametric_primitives.convert_spline'
+    bl_label = 'Convert to Editable Spline'
+    bl_description = 'Bake the evaluated curve into B?zier splines with editable handles'
+    bl_options = {'REGISTER', 'UNDO'}
+
+    @classmethod
+    def poll(cls, context):
+        return _can_convert(context) and context.object.type == 'CURVE'
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_confirm(self, event)
+
+    def execute(self, context):
+        obj = context.object
+        data = None
+        try:
+            paths = _evaluated_spline_paths(context, obj)
+            data = obj.data.copy()
+            # The evaluated outline can sit above the local XY plane.
+            data.dimensions = '3D'
+            data.splines.clear()
+            for points, cyclic in paths:
+                _add_bezier_path(data, points, cyclic)
+            obj.data = data
+        except (RuntimeError, ValueError) as error:
+            if data is not None:
+                bpy.data.curves.remove(data)
+            self.report({'ERROR'}, str(error))
+            return {'CANCELLED'}
+
+        obj.modifiers.clear()
+        if _OBJECT_MARKER in obj:
+            del obj[_OBJECT_MARKER]
+        return {'FINISHED'}
+
+
 def draw_primitive_controls(self, context):
     if _can_convert(context):
         for modifier in context.object.modifiers:
@@ -1010,14 +1084,20 @@ def draw_primitive_controls(self, context):
                     prop = getattr(modifier.properties.inputs, item.identifier)
                     self.layout.prop(prop, 'value', text=f'{item.name} (Quick Adjust)', slider=True)
         self.layout.separator()
-        self.layout.label(text='Viewport Display')
-        self.layout.prop(context.object, 'color', text='Object Color')
         if context.object.type == 'CURVE' and context.object.get(_OBJECT_MARKER) in _CURVE_SHAPES:
+            self.layout.label(text='Viewport Display')
             self.layout.prop(context.object, f'["{_CURVE_WEIGHT}"]', text='Curve Weight', slider=True)
+            self.layout.prop(context.object, 'parametric_curve_use_custom_color')
+            if context.object.parametric_curve_use_custom_color:
+                self.layout.prop(context.object, 'parametric_curve_custom_color')
         row = self.layout.row()
         row.operator_context = 'INVOKE_DEFAULT'
         row.operator(PARAMETRICPRIMITIVES_OT_convert_mesh.bl_idname, icon='OUTLINER_OB_MESH')
+        if context.object.type == 'CURVE':
+            row = self.layout.row()
+            row.operator_context = 'INVOKE_DEFAULT'
+            row.operator(PARAMETRICPRIMITIVES_OT_convert_spline.bl_idname, icon='CURVE_BEZCURVE')
 
 
 CLASSES = (PARAMETRICPRIMITIVES_OT_add, PARAMETRICPRIMITIVES_OT_upgrade,
-           PARAMETRICPRIMITIVES_OT_convert_mesh)
+           PARAMETRICPRIMITIVES_OT_convert_mesh, PARAMETRICPRIMITIVES_OT_convert_spline)

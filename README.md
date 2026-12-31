@@ -1,6 +1,6 @@
 # Parametric Primitives
 
-Install [Parametric Primitives 0.1.23](stable/blender_parametric_primitives-0.1.23.zip) through Blender Preferences > Add-ons > Install from Disk.
+Install [Parametric Primitives 0.1.26](stable/blender_parametric_primitives-0.1.26.zip) through Blender Preferences > Add-ons > Install from Disk.
 Enable Parametric Primitives. In a 3D Viewport in Object Mode, open
 **Add > Parametric Primitives**.
 
@@ -18,23 +18,29 @@ groups and settings are saved in the blend file. BlenderToolbar 1.0.3 or later
 can launch the same commands when this add-on is enabled.
 
 New mesh primitives use a light gray viewport color and new curve primitives use
-the mint green color `#01EF8CFF`. Change the defaults in the add-on preferences, or
-edit an individual primitive's **Object Color** at the bottom of its modifier
-controls. These are object display colors; no material is created. By default,
-creation switches the creating Solid Viewport's surface and wireframe color
-types to **Object** so filled primitives and curve lines show their colors.
-Turn off **Show Object Colors in Solid Viewport** in add-on preferences to keep
-the viewport's current color modes.
+the mint green color `#01EF8CFF`. Change the defaults in the add-on preferences
+or edit an individual object's color in **Object Properties > Viewport Display**.
+These are object display colors; no material is created. Add and Draw respect the
+viewport's current Solid surface and wireframe color settings.
 
 Parametric curves have a viewport-only **Curve Weight** setting from 1 to 3 px,
-defaulting to 2 px. Set **Default Curve Weight** in add-on preferences for new
-curves. It does not add thickness to renders.
+defaulting to 1 px for new curves. Saved weights are retained. To change only
+one curve's stroke color, enable **Use Custom Color** in its modifier panel
+under **Viewport Display** and choose a color. The override starts off and
+affects only that curve's stroke in the viewport. Curve weight does not add
+thickness to renders.
 
 New boxes, cylinders, cones and UV spheres grow upward as Height or Radius
 changes. Cone has independent base and tip bevels. Tube has editable outer and inner radii. For a primitive made with an
 earlier version, select it and choose **Object > Upgrade Parametric Primitive**,
 or search for that command with F3. The upgrade keeps the object transform and
 uses its current base height for later changes.
+
+For a parametric curve, **Convert to Editable Spline** appears beneath
+**Convert to Editable Mesh** in Modifiers. Confirm to bake the current outline
+into a Blender B?zier curve. Edit its points and handles in Edit Mode or use
+**Edit Spline** in the Spline tool. Conversion replaces the parametric modifier
+stack on the selected curve.
 
 ## 0.1.6 test build
 

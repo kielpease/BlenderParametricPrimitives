@@ -90,6 +90,21 @@ def register():
             bpy.utils.register_class(cls)
             resources.callback(bpy.utils.unregister_class, cls)
         preferences.migrate_default_colors(bpy.context)
+        bpy.types.Object.parametric_curve_use_custom_color = bpy.props.BoolProperty(
+            name='Use Custom Color',
+            description='Override the viewport stroke color for this curve',
+            default=False,
+            update=curve_display.refresh_curve_strokes,
+        )
+        resources.callback(delattr, bpy.types.Object, 'parametric_curve_use_custom_color')
+        bpy.types.Object.parametric_curve_custom_color = bpy.props.FloatVectorProperty(
+            name='Custom Color',
+            description='Viewport stroke color for this curve',
+            subtype='COLOR', size=4, min=0.0, max=1.0,
+            default=preferences.DEFAULT_CURVE_COLOR,
+            update=curve_display.refresh_curve_strokes,
+        )
+        resources.callback(delattr, bpy.types.Object, 'parametric_curve_custom_color')
         curve_display.register()
         resources.callback(curve_display.unregister)
         bpy.types.VIEW3D_MT_add.append(draw_add_menu)
